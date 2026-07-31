@@ -1,0 +1,71 @@
+{# =============================================================================
+   templates/404.html
+   Custom Error Page — shown for 404 (not found) and 500 (server error)
+   ============================================================================= #}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page Not Found — WasteEye</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+</head>
+
+<body class="bg-surface font-body min-h-screen flex flex-col items-center justify-center px-4">
+
+  <div class="text-center max-w-md">
+
+    {# Large error code #}
+    <p class="font-body font-bold text-8xl text-primary mb-2"
+       aria-hidden="true">
+      {{ error_code | default(404) }}
+    </p>
+
+    {# WasteEye logo mark #}
+    <div class="w-14 h-14 bg-primary rounded-2xl flex items-center justify-center
+                mx-auto mb-6 shadow-md" aria-hidden="true">
+      <svg class="w-8 h-8 text-gray-900" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22l1-2.3A4.49 4.49 0 008 20C19 20 22 3 22 3c-1 2-8 2-8 2 8-8 8-1 8-1-3 3-11 6-11 6z"/>
+      </svg>
+    </div>
+
+    <h1 class="font-body font-bold text-2xl text-gray-900 mb-2">
+      {% if error_code == 500 %}
+        Something went wrong
+      {% else %}
+        Page not found
+      {% endif %}
+    </h1>
+
+    <p class="text-sm text-neutral font-body mb-8">
+      {% if error_code == 500 %}
+        An unexpected error occurred. Please try again in a moment.
+      {% else %}
+        The page you are looking for does not exist or has been moved.
+      {% endif %}
+    </p>
+
+    <div class="flex flex-col sm:flex-row gap-3 justify-center">
+      <a href="{{ url_for('main.dashboard') }}" class="btn-primary justify-center">
+        Go to Dashboard
+      </a>
+      <a href="{{ url_for('main.scan') }}" class="btn-secondary justify-center">
+        Start Scanning
+      </a>
+    </div>
+
+  </div>
+
+  <footer class="absolute bottom-4 w-full text-center">
+    <p class="text-xs text-neutral font-body">
+      Powered by <span class="font-semibold text-secondary">WasteEye</span>
+    </p>
+  </footer>
+
+</body>
+</html>

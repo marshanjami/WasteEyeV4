@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Recycling Centres — WasteEye{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+  <header class="mb-7">
+    <p class="section-label mb-1">Recycling Map</p>
+    <h1 class="font-body font-bold text-2xl md:text-3xl text-gray-900">Find a Recycling Centre</h1>
+    <p class="text-sm text-neutral font-body mt-2 max-w-2xl">Share your location to see nearest centres.</p>
+  </header>
+  <section class="card mb-6" aria-label="Location controls">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <p class="font-body font-semibold text-gray-900">{% if category %}Showing centres that accept {{ category|capitalize }}{% else %}Showing all recycling centres{% endif %}</p>
+        <p id="location-status" class="text-sm text-neutral font-body mt-1">Loading available centres…</p>
+      </div>
+      <button id="use-location-btn" type="button" class="btn-primary flex-shrink-0">Use my location</button>
+    </div>
+  </section>
+  <section aria-label="Recycling centre results">
+    <div id="centers-empty" class="hidden card text-center py-12">
+      <p class="font-body font-semibold text-gray-900">No matching centres yet</p>
+      <p class="text-sm text-neutral font-body mt-2">Add recycling-centre records to the database to show them here.</p>
+    </div>
+    <ul id="centers-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 list-none m-0 p-0"></ul>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.RECYCLING_CATEGORY = {{ category|tojson }};</script>
+<script src="{{ url_for('static', filename='js/recycling_centers.js') }}" defer></script>
+{% endblock %}

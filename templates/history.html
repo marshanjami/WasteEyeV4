@@ -1,0 +1,477 @@
+{# =============================================================================
+   templates/history.html — Classification History Page
+   Changes:
+     - Pagination controls at bottom
+     - Tighter, better-spaced table layout
+     - Three-dot menu replaced with delete button
+     - EAT timestamps (formatted in routes.py)
+     - JavaScript moved to static/js/history.js
+   ============================================================================= #}
+
+{% extends "base.html" %}
+{% block title %}History — WasteEye{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+
+  {# Page header #}
+  <header class="mb-6">
+    <h1 class="font-body font-bold text-2xl md:text-3xl text-gray-900">
+      Classification History
+    </h1>
+    <p class="text-sm text-neutral font-body mt-1 max-w-lg">
+      A curated record of your environmental contributions.
+      Track, verify, and optimise your waste management habits.
+    </p>
+  </header>
+
+  {# Filter tabs + search #}
+  <div class="flex flex-col sm:flex-row sm:items-center
+              sm:justify-between gap-3 mb-6">
+
+    {# Filter tabs #}
+    <nav aria-label="Filter history by category">
+      <ul class="flex items-center gap-1 bg-gray-100 rounded-xl p-1
+                 list-none m-0" role="tablist">
+        <li role="none">
+          <a href="{{ url_for('main.history', filter='all', q=search_query) }}"
+             role="tab"
+             aria-selected="{{ 'true' if active_filter == 'all' else 'false' }}"
+             class="px-4 py-1.5 rounded-lg text-xs font-semibold font-body
+                    transition-all duration-200
+                    {{ 'bg-primary text-gray-900 shadow-sm' if active_filter == 'all'
+                       else 'text-neutral hover:text-gray-800' }}">
+            All Items
+          </a>
+        </li>
+        <li role="none">
+          <a href="{{ url_for('main.history', filter='recyclable', q=search_query) }}"
+             role="tab"
+             aria-selected="{{ 'true' if active_filter == 'recyclable' else 'false' }}"
+             class="px-4 py-1.5 rounded-lg text-xs font-semibold font-body
+                    transition-all duration-200
+                    {{ 'bg-primary text-gray-900 shadow-sm' if active_filter == 'recyclable'
+                       else 'text-neutral hover:text-gray-800' }}">
+            Recyclable
+          </a>
+        </li>
+        <li role="none">
+          <a href="{{ url_for('main.history', filter='non-recyclable', q=search_query) }}"
+             role="tab"
+             aria-selected="{{ 'true' if active_filter == 'non-recyclable' else 'false' }}"
+             class="px-4 py-1.5 rounded-lg text-xs font-semibold font-body
+                    transition-all duration-200
+                    {{ 'bg-primary text-gray-900 shadow-sm' if active_filter == 'non-recyclable'
+                       else 'text-neutral hover:text-gray-800' }}">
+            Non-Recyclable
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    {# Search #}
+    <form method="GET"
+          action="{{ url_for('main.history') }}"
+          role="search"
+          aria-label="Search classification history">
+      <input type="hidden" name="filter" value="{{ active_filter }}" />
+      <div class="flex items-center gap-2">
+        <div class="relative">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5
+                      text-neutral pointer-events-none"
+               fill="none" stroke="currentColor" viewBox="0 0 24 24"
+               aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input type="search"
+                 name="q"
+                 value="{{ search_query }}"
+                 placeholder="Search items..."
+                 aria-label="Search by waste category"
+                 class="pl-8 pr-4 py-2 text-sm font-body border border-gray-200
+                        rounded-xl bg-white focus:outline-none focus:border-secondary
+                        focus:ring-1 focus:ring-secondary/20 w-44
+                        transition-all duration-200" />
+        </div>
+        {% if search_query %}
+        <a href="{{ url_for('main.history', filter=active_filter) }}"
+           class="text-xs text-neutral hover:text-gray-700 font-body
+                  transition-colors"
+           aria-label="Clear search">
+          Clear
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  {% if history %}
+
+  {# Item count #}
+  <p id="item-count"
+     class="text-xs text-neutral font-body mb-3"
+     data-count="{{ total_items }}">
+    Showing {{ history | length }} of {{ total_items }}
+    item{{ 's' if total_items != 1 else '' }}
+  </p>
+
+  {# ================================================================
+     DESKTOP TABLE
+     ================================================================ #}
+  <div class="hidden md:block overflow-hidden rounded-2xl shadow-card">
+    <table class="w-full border-collapse bg-white"
+           aria-label="Classification history">
+      <thead>
+        <tr class="border-b border-gray-100 bg-gray-50/70">
+          <th scope="col"
+              class="text-left text-xs font-semibold font-body text-neutral
+                     uppercase tracking-wider px-5 py-3 w-2/5">
+            Item
+          </th>
+          <th scope="col"
+              class="text-left text-xs font-semibold font-body text-neutral
+                     uppercase tracking-wider px-4 py-3 w-1/4">
+            Category
+          </th>
+          <th scope="col"
+              class="text-left text-xs font-semibold font-body text-neutral
+                     uppercase tracking-wider px-4 py-3 w-1/6">
+            Confidence
+          </th>
+          <th scope="col"
+              class="text-left text-xs font-semibold font-body text-neutral
+                     uppercase tracking-wider px-4 py-3 w-1/6">
+            Date (EAT)
+          </th>
+          <th scope="col"
+              class="text-right text-xs font-semibold font-body text-neutral
+                     uppercase tracking-wider px-5 py-3">
+            Delete
+          </th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for item in history %}
+        <tr id="scan-row-{{ item.id }}"
+            class="hover:bg-gray-50/60 transition-colors duration-150 group">
+
+          {# Item: image + name #}
+          <td class="px-5 py-4">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl flex-shrink-0 overflow-hidden
+                          {{ 'bg-green-50' if item.recyclable else 'bg-orange-50' }}">
+                {% if item.image_url %}
+                  <img src="{{ item.image_url }}"
+                       alt="{{ item.predicted_class }} waste"
+                       class="w-full h-full object-cover"
+                       loading="lazy" />
+                {% else %}
+                  <div class="w-full h-full flex items-center justify-center">
+                    <svg class="w-4 h-4 {{ 'text-secondary' if item.recyclable else 'text-orange-400' }}"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                         aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round"
+                            stroke-width="1.5"
+                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2
+                               l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01
+                               M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2
+                               0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                  </div>
+                {% endif %}
+              </div>
+              <span class="text-sm font-semibold text-gray-900 font-body
+                           capitalize leading-none">
+                {{ item.predicted_class }}
+              </span>
+            </div>
+          </td>
+
+          {# Category tag — original spacing #}
+          <td class="px-4 py-4">
+            {% if item.recyclable %}
+              <span class="tag-recyclable">
+                ♻ RECYCLABLE / {{ item.predicted_class | upper }}
+              </span>
+            {% else %}
+              <span class="tag-nonrecyclable">
+                ✕ NON-RECYCLABLE / {{ item.predicted_class | upper }}
+              </span>
+            {% endif %}
+          </td>
+
+          {# Confidence #}
+          <td class="px-4 py-4">
+            <div class="flex items-center gap-2">
+              <div class="w-14 h-1.5 bg-gray-200 rounded-full overflow-hidden"
+                   role="progressbar"
+                   aria-valuenow="{{ item.confidence | round(0) | int }}"
+                   aria-valuemin="0"
+                   aria-valuemax="100"
+                   aria-label="Confidence {{ item.confidence | round(0) | int }}%">
+                <div class="h-full rounded-full
+                            {{ 'bg-primary' if item.confidence >= 80 else 'bg-tertiary' }}"
+                     style="width: {{ item.confidence }}%"></div>
+              </div>
+              <span class="text-xs font-semibold font-body text-gray-700 tabular-nums">
+                {{ item.confidence | round(0) | int }}%
+              </span>
+            </div>
+          </td>
+
+          {# Date in EAT #}
+          <td class="px-4 py-4">
+            <time class="text-sm font-body text-gray-600 whitespace-nowrap">
+              {{ item.timestamp }}
+            </time>
+          </td>
+
+          {# Delete button — replaces three-dot menu #}
+          <td class="px-4 py-3 text-right">
+            <button type="button"
+                    class="delete-scan-btn w-7 h-7 rounded-lg flex items-center
+                           justify-center text-neutral ml-auto transition-colors
+                           duration-150 hover:bg-red-50 hover:text-red-500
+                           opacity-0 group-hover:opacity-100 focus:opacity-100"
+                    data-scan-id="{{ item.id }}"
+                    aria-label="Delete {{ item.predicted_class }} scan from {{ item.timestamp }}">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                   viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2
+                         0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0
+                         00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+              </svg>
+            </button>
+          </td>
+
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {# ================================================================
+     MOBILE CARD LIST
+     ================================================================ #}
+  <ul class="block md:hidden space-y-3 list-none m-0 p-0">
+    {% for item in history %}
+    <li id="scan-card-{{ item.id }}">
+      <article class="card" aria-label="{{ item.predicted_class }} scan">
+        <div class="flex items-start gap-3">
+          <div class="w-14 h-14 rounded-xl flex-shrink-0 overflow-hidden
+                      {{ 'bg-green-50' if item.recyclable else 'bg-orange-50' }}">
+            {% if item.image_url %}
+              <img src="{{ item.image_url }}"
+                   alt="{{ item.predicted_class }} waste"
+                   class="w-full h-full object-cover"
+                   loading="lazy" />
+            {% else %}
+              <div class="w-full h-full flex items-center justify-center">
+                <svg class="w-5 h-5 {{ 'text-secondary' if item.recyclable else 'text-orange-400' }}"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                     aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                        stroke-width="1.5"
+                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2
+                           l1.586-1.586a2 2 0 012.828 0L20 14"/>
+                </svg>
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-2 mb-1.5">
+              <p class="text-sm font-semibold text-gray-900 font-body capitalize">
+                {{ item.predicted_class }}
+              </p>
+              <div class="flex items-center gap-2 flex-shrink-0">
+                <span class="text-xs text-neutral font-body tabular-nums">
+                  {{ item.confidence | round(0) | int }}%
+                </span>
+                {# Delete on mobile #}
+                <button type="button"
+                        class="delete-scan-btn w-6 h-6 rounded-md flex items-center
+                               justify-center text-neutral hover:bg-red-50
+                               hover:text-red-500 transition-colors"
+                        data-scan-id="{{ item.id }}"
+                        aria-label="Delete this scan record">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
+                       viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2
+                             2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1
+                             1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            {% if item.recyclable %}
+              <span class="tag-recyclable">
+                ♻ RECYCLABLE / {{ item.predicted_class | upper }}
+              </span>
+            {% else %}
+              <span class="tag-nonrecyclable">
+                ✕ NON-RECYCLABLE / {{ item.predicted_class | upper }}
+              </span>
+            {% endif %}
+            <time class="text-xs text-neutral font-body block mt-2">
+              {{ item.timestamp }}
+            </time>
+          </div>
+        </div>
+      </article>
+    </li>
+    {% endfor %}
+  </ul>
+
+  {# ================================================================
+     PAGINATION
+     ================================================================ #}
+  {% if total_pages > 1 %}
+  <nav aria-label="History pagination" class="mt-6">
+    <ul class="flex items-center justify-center gap-1 list-none m-0 p-0">
+
+      {# Previous button #}
+      <li>
+        {% if current_page > 1 %}
+          <a href="{{ url_for('main.history', page=current_page-1,
+                              filter=active_filter, q=search_query) }}"
+             class="w-9 h-9 rounded-xl flex items-center justify-center
+                    text-sm font-body font-medium text-neutral border
+                    border-gray-200 bg-white hover:border-secondary
+                    hover:text-secondary transition-colors duration-200"
+             aria-label="Previous page">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                 viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                    stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+          </a>
+        {% else %}
+          <span class="w-9 h-9 rounded-xl flex items-center justify-center
+                       text-sm font-body text-gray-300 border border-gray-100
+                       bg-gray-50 cursor-not-allowed"
+                aria-disabled="true"
+                aria-label="Previous page (unavailable)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                 viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                    stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+          </span>
+        {% endif %}
+      </li>
+
+      {# Page number buttons #}
+      {% for p in range(1, total_pages + 1) %}
+        {# Show first page, last page, current page, and pages adjacent to current #}
+        {% if p == 1 or p == total_pages
+           or (p >= current_page - 1 and p <= current_page + 1) %}
+          <li>
+            <a href="{{ url_for('main.history', page=p,
+                                filter=active_filter, q=search_query) }}"
+               class="w-9 h-9 rounded-xl flex items-center justify-center
+                      text-sm font-body font-semibold transition-colors duration-200
+                      {{ 'bg-primary text-gray-900 shadow-sm' if p == current_page
+                         else 'text-neutral border border-gray-200 bg-white
+                              hover:border-secondary hover:text-secondary' }}"
+               aria-label="Page {{ p }}"
+               aria-current="{{ 'page' if p == current_page else 'false' }}">
+              {{ p }}
+            </a>
+          </li>
+        {% elif p == current_page - 2 or p == current_page + 2 %}
+          {# Ellipsis between non-adjacent pages #}
+          <li>
+            <span class="w-9 h-9 flex items-center justify-center text-sm
+                         text-neutral font-body"
+                  aria-hidden="true">…</span>
+          </li>
+        {% endif %}
+      {% endfor %}
+
+      {# Next button #}
+      <li>
+        {% if current_page < total_pages %}
+          <a href="{{ url_for('main.history', page=current_page+1,
+                              filter=active_filter, q=search_query) }}"
+             class="w-9 h-9 rounded-xl flex items-center justify-center
+                    text-sm font-body font-medium text-neutral border
+                    border-gray-200 bg-white hover:border-secondary
+                    hover:text-secondary transition-colors duration-200"
+             aria-label="Next page">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                 viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                    stroke-width="2" d="M9 5l7 7-7 7"/>
+            </svg>
+          </a>
+        {% else %}
+          <span class="w-9 h-9 rounded-xl flex items-center justify-center
+                       text-sm font-body text-gray-300 border border-gray-100
+                       bg-gray-50 cursor-not-allowed"
+                aria-disabled="true"
+                aria-label="Next page (unavailable)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                 viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                    stroke-width="2" d="M9 5l7 7-7 7"/>
+            </svg>
+          </span>
+        {% endif %}
+      </li>
+
+    </ul>
+    <p class="text-center text-xs text-neutral font-body mt-3">
+      Page {{ current_page }} of {{ total_pages }}
+    </p>
+  </nav>
+  {% endif %}
+
+  {% else %}
+  {# Empty state #}
+  <div class="card text-center py-14">
+    <div class="w-14 h-14 rounded-2xl bg-gray-100 flex items-center
+                justify-center mx-auto mb-4" aria-hidden="true">
+      <svg class="w-7 h-7 text-neutral" fill="none" stroke="currentColor"
+           viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2
+                 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2
+                 a2 2 0 012 2"/>
+      </svg>
+    </div>
+    {% if search_query %}
+      <h2 class="font-body font-semibold text-gray-900 mb-1">
+        No results found
+      </h2>
+      <p class="text-sm text-neutral font-body mb-4">
+        No items match
+        "<span class="font-medium">{{ search_query }}</span>".
+      </p>
+      <a href="{{ url_for('main.history', filter=active_filter) }}"
+         class="btn-secondary mx-auto">Clear Search</a>
+    {% else %}
+      <h2 class="font-body font-semibold text-gray-900 mb-1">
+        No history yet
+      </h2>
+      <p class="text-sm text-neutral font-body mb-4">
+        Start scanning waste items to build your classification history.
+      </p>
+      <a href="{{ url_for('main.scan') }}" class="btn-primary mx-auto">
+        Scan Your First Item
+      </a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/history.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,281 @@
+{# =============================================================================
+   templates/dashboard.html — Dashboard Page
+   Hero card now uses a real Unsplash photo as background.
+   Impact points removed from stats card.
+   ============================================================================= #}
+
+{% extends "base.html" %}
+{% block title %}Dashboard — WasteEye{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+
+  {# ── Page Header ── #}
+  <header class="mb-7">
+    <p class="section-label mb-1">Personal Dashboard</p>
+    <h1 class="font-body font-bold text-2xl md:text-3xl text-gray-900">
+      Welcome, {{ session.get('username', 'Conscious Curator') }}
+    </h1>
+  </header>
+
+  {# ── Hero + Impact Row ── #}
+  <section aria-label="Quick actions and impact summary"
+           class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-8">
+
+    {# ── Hero Card — real photo background ── #}
+    <div class="lg:col-span-2 relative rounded-2xl overflow-hidden
+                min-h-[220px] md:min-h-[260px] flex items-end">
+
+      {#
+        Background photo from Unsplash (freely licensed).
+        Shows recycling/waste sorting — matches the app context perfectly.
+        To change the photo, replace the URL below with any Unsplash image URL.
+        The ?auto=format&fit=crop&w=900&q=80 parameters optimise quality and size.
+      #}
+      <img src="https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&fit=crop&w=900&q=80"
+           alt=""
+           role="presentation"
+           aria-hidden="true"
+           class="absolute inset-0 w-full h-full object-cover" />
+
+      {# Dark overlay so text is readable over the photo #}
+      <div class="absolute inset-0 bg-gradient-to-br from-gray-900/80
+                  via-gray-900/60 to-gray-800/50"
+           aria-hidden="true"></div>
+
+      {# Hero content #}
+      <div class="relative z-10 p-6 md:p-8 w-full">
+        <span class="inline-flex items-center gap-1.5 bg-primary/20 text-primary
+                     text-xs font-semibold font-body px-2.5 py-1 rounded-full mb-4">
+          <span class="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden="true"></span>
+          AI-POWERED SORTING
+        </span>
+        <h2 class="font-body font-bold text-white text-2xl md:text-3xl
+                   leading-tight mb-5">
+          Identify and sort with<br/>
+          <span class="text-primary">surgical precision.</span>
+        </h2>
+        <a href="{{ url_for('main.scan') }}" class="btn-primary text-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor"
+               viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0
+                     0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07
+                     7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          Start Scanning Now →
+        </a>
+      </div>
+    </div>
+
+    {# ── Your Impact Card ── #}
+    <div class="card flex flex-col justify-between"
+         aria-label="Your sustainability impact">
+      <div class="mb-4">
+        <h2 class="font-body font-bold text-gray-900 text-lg mb-1">
+          Your Impact
+        </h2>
+        <p class="text-xs text-neutral font-body leading-snug">
+          Your sustainability impact at a glance.
+          Every prediction counts.
+        </p>
+      </div>
+
+      <dl class="space-y-3">
+
+        {# Total predictions #}
+        <div class="flex items-center justify-between py-2.5 border-b border-gray-100">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-primary/15 flex items-center
+                         justify-center flex-shrink-0" aria-hidden="true">
+              <svg class="w-3.5 h-3.5 text-secondary" fill="currentColor"
+                   viewBox="0 0 20 20">
+                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </span>
+            <div>
+              <dt class="text-xs text-neutral font-body uppercase tracking-wide">
+                Total Impact
+              </dt>
+              <dd class="text-sm font-semibold text-gray-800 font-body sr-only">
+                Predictions
+              </dd>
+              <p class="text-sm font-semibold text-gray-800 font-body"
+                 aria-hidden="true">Predictions</p>
+            </div>
+          </div>
+          <span class="font-body font-bold text-2xl text-gray-900">
+            {{ stats.total }}
+          </span>
+        </div>
+
+        {# Most common #}
+        <div class="flex items-center justify-between py-2 border-b border-gray-100">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-blue-50 flex items-center
+                         justify-center flex-shrink-0" aria-hidden="true">
+              <svg class="w-3.5 h-3.5 text-blue-500" fill="currentColor"
+                   viewBox="0 0 20 20">
+                <path fill-rule="evenodd"
+                      d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1
+                         0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414
+                         L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1
+                         1 0 00-1.414-1.414L10 9.586 8.707 8.293a1 1 0 00-1.414 0
+                         l-2 2a1 1 0 101.414 1.414L8 10.414l1.293 1.293a1 1 0
+                         001.414 0l4-4z"
+                      clip-rule="evenodd"/>
+              </svg>
+            </span>
+            <div>
+              <dt class="text-xs text-neutral font-body uppercase tracking-wide">
+                Trend
+              </dt>
+              <p class="text-sm font-semibold text-gray-800 font-body">
+                Most Common
+              </p>
+            </div>
+          </div>
+          <dd class="text-sm font-semibold font-body bg-gray-100 text-gray-700
+                     px-3 py-1 rounded-full">
+            {{ stats.most_common }}
+          </dd>
+        </div>
+
+        {# Last found #}
+        <div class="flex items-center justify-between py-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-tertiary/20 flex items-center
+                         justify-center flex-shrink-0" aria-hidden="true">
+              <svg class="w-3.5 h-3.5 text-orange-500" fill="currentColor"
+                   viewBox="0 0 20 20">
+                <path fill-rule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2
+                         0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415
+                         L11 9.586V6z"
+                      clip-rule="evenodd"/>
+              </svg>
+            </span>
+            <div>
+              <dt class="text-xs text-neutral font-body uppercase tracking-wide">
+                Recent
+              </dt>
+              <p class="text-sm font-semibold text-gray-800 font-body">
+                Last Found
+              </p>
+            </div>
+          </div>
+          <dd class="text-sm font-semibold font-body bg-gray-100 text-gray-700
+                     px-3 py-1 rounded-full">
+            {{ stats.last_found }}
+          </dd>
+        </div>
+
+      </dl>
+    </div>
+
+  </section>
+
+  {# ── Personal Activity ── #}
+  <section aria-label="Recent classification activity">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 class="font-body font-bold text-gray-900 text-xl">
+          Personal Activity
+        </h2>
+        <p class="text-xs text-neutral font-body mt-0.5">
+          Refining your sorting habits, one item at a time.
+        </p>
+      </div>
+      <a href="{{ url_for('main.history') }}"
+         class="text-xs font-semibold font-body text-secondary
+                hover:text-secondary/80 flex items-center gap-1
+                transition-colors">
+        Explore History →
+      </a>
+    </div>
+
+    {% if recent %}
+    <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4
+               list-none m-0 p-0">
+      {% for item in recent %}
+      <li>
+        <article class="card hover:shadow-card-hover transition-shadow duration-200"
+                 aria-label="{{ item.predicted_class }} scan">
+          <div class="flex items-start gap-3">
+
+            {# Image or fallback #}
+            <div class="w-14 h-14 rounded-xl flex-shrink-0 overflow-hidden
+                        {{ 'bg-green-50' if item.recyclable else 'bg-orange-50' }}">
+              {% if item.image_url %}
+                <img src="{{ item.image_url }}"
+                     alt="{{ item.predicted_class }} waste item"
+                     class="w-full h-full object-cover"
+                     loading="lazy" />
+              {% else %}
+                <div class="w-full h-full flex items-center justify-center">
+                  <svg class="w-6 h-6 {{ 'text-secondary' if item.recyclable else 'text-orange-400' }}"
+                       fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                       aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          stroke-width="1.5"
+                          d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586
+                             a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0
+                             002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                  </svg>
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <time class="text-xs text-neutral font-body block mb-0.5">
+                {{ item.timestamp }}
+              </time>
+              <p class="text-sm font-semibold text-gray-900 font-body
+                        capitalize mb-2">
+                {{ item.predicted_class }}
+              </p>
+              {% if item.recyclable %}
+                <span class="tag-recyclable">
+                  ♻ RECYCLABLE / {{ item.predicted_class | upper }}
+                </span>
+              {% else %}
+                <span class="tag-nonrecyclable">
+                  ✕ NON-RECYCLABLE / {{ item.predicted_class | upper }}
+                </span>
+              {% endif %}
+            </div>
+
+          </div>
+        </article>
+      </li>
+      {% endfor %}
+    </ul>
+
+    {% else %}
+    <div class="card text-center py-12">
+      <div class="w-14 h-14 rounded-2xl bg-primary/10 flex items-center
+                  justify-center mx-auto mb-4" aria-hidden="true">
+        <svg class="w-7 h-7 text-secondary" fill="none" stroke="currentColor"
+             viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0
+                   0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07
+                   7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+        </svg>
+      </div>
+      <h3 class="font-body font-semibold text-gray-900 mb-1">No scans yet</h3>
+      <p class="text-sm text-neutral font-body mb-4">
+        Upload your first waste image to get started.
+      </p>
+      <a href="{{ url_for('main.scan') }}" class="btn-primary mx-auto">
+        Start Scanning
+      </a>
+    </div>
+    {% endif %}
+
+  </section>
+
+</div>
+{% endblock %}

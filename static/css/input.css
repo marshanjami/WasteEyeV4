@@ -1,0 +1,80 @@
+/* =============================================================================
+   static/css/input.css — Tailwind CSS Entry Point
+   Font: Inter (replaces Syne + DM Sans)
+   Run: npx tailwindcss -i ./static/css/input.css -o ./static/css/output.css --watch
+   ============================================================================= */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Google Fonts: Inter ──────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+/* ── Base Styles ──────────────────────────────────────────────────────────── */
+@layer base {
+  html {
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    @apply bg-surface text-gray-800;
+  }
+  h1, h2, h3, h4 {
+    font-family: 'Inter', sans-serif;
+    @apply font-bold;
+  }
+}
+
+/* ── Component Classes ────────────────────────────────────────────────────── */
+@layer components {
+
+  .nav-link {
+    @apply font-body text-sm font-medium text-neutral hover:text-gray-900 transition-colors duration-200;
+  }
+
+  .nav-link-active {
+    @apply font-body text-sm font-semibold text-secondary border-b-2 border-secondary pb-0.5;
+  }
+
+  .card {
+    @apply bg-surface-card rounded-2xl shadow-card p-5;
+  }
+
+  .btn-primary {
+    @apply bg-primary text-gray-900 font-body font-semibold text-sm px-5 py-2.5
+           rounded-xl hover:bg-secondary hover:text-white
+           transition-all duration-200 inline-flex items-center gap-2 cursor-pointer;
+  }
+
+  .btn-secondary {
+    @apply bg-white text-gray-700 font-body font-medium text-sm px-5 py-2.5
+           rounded-xl border border-gray-200 hover:border-gray-400
+           transition-all duration-200 inline-flex items-center gap-2 cursor-pointer;
+  }
+
+  .tag-recyclable {
+    @apply inline-flex items-center gap-1 text-xs font-semibold font-body
+           bg-tag-recyclable text-tag-recyclable-text px-2.5 py-1 rounded-full;
+  }
+
+  .tag-nonrecyclable {
+    @apply inline-flex items-center gap-1 text-xs font-semibold font-body
+           bg-tag-nonrecyclable text-tag-nonrecyclable-text px-2.5 py-1 rounded-full;
+  }
+
+  .tag-mixed {
+    @apply inline-flex items-center gap-1 text-xs font-semibold font-body
+           bg-orange-100 text-orange-700 px-2.5 py-1 rounded-full;
+  }
+
+  .tag-organic {
+    @apply inline-flex items-center gap-1 text-xs font-semibold font-body
+           bg-tag-organic text-tag-organic-text px-2.5 py-1 rounded-full;
+  }
+
+  .section-label {
+    @apply text-xs font-semibold font-body text-secondary uppercase tracking-widest;
+  }
+}

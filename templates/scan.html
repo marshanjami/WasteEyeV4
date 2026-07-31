@@ -1,0 +1,305 @@
+{# =============================================================================
+   templates/scan.html — Scan Page
+   JavaScript moved to static/js/scan.js.
+   Impact points removed from result header.
+   Similar recent scans now uses server-returned same-class scans.
+   ============================================================================= #}
+
+{% extends "base.html" %}
+{% block title %}Scan — WasteEye{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+
+  {# ================================================================
+     UPLOAD STATE
+     ================================================================ #}
+  <section id="upload-state" aria-label="Upload waste image">
+    <header class="mb-6">
+      <p class="section-label mb-1">Waste Scanner</p>
+      <h1 class="font-body font-bold text-2xl md:text-3xl text-gray-900">
+        Classify Your Waste
+      </h1>
+      <p class="text-sm text-neutral font-body mt-1">
+        Upload an image and our AI will identify the waste category instantly.
+      </p>
+    </header>
+
+    <div class="max-w-xl">
+      {# Drop zone #}
+      <div id="drop-zone"
+           class="border-2 border-dashed border-gray-300 rounded-2xl p-10
+                  text-center cursor-pointer hover:border-secondary
+                  hover:bg-primary/5 transition-all duration-200 group"
+           role="button"
+           tabindex="0"
+           aria-label="Click to upload a waste image for classification">
+        <input type="file"
+               id="file-input"
+               name="image"
+               accept=".jpg,.jpeg,.png,.webp"
+               class="hidden"
+               aria-label="Choose a waste image file" />
+        <div class="w-14 h-14 rounded-2xl bg-primary/10 flex items-center
+                    justify-center mx-auto mb-4 group-hover:bg-primary/20
+                    transition-colors duration-200"
+             aria-hidden="true">
+          <svg class="w-7 h-7 text-secondary" fill="none" stroke="currentColor"
+               viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                  d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0
+                     011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+          </svg>
+        </div>
+        <p class="font-body font-semibold text-gray-900 mb-1">
+          Click to upload an image
+        </p>
+        <p class="text-sm text-neutral font-body">
+          JPG, JPEG, PNG or WEBP · Maximum 5 MB
+        </p>
+      </div>
+
+      {# Preview #}
+      <div id="preview-container" class="hidden mt-4" aria-live="polite">
+        <div class="card p-3 flex items-center gap-3">
+          <img id="preview-img"
+               src=""
+               alt="Selected waste image preview"
+               class="w-16 h-16 rounded-xl object-cover flex-shrink-0
+                      border border-gray-100"
+               loading="lazy" />
+          <div class="flex-1 min-w-0">
+            <p id="preview-filename"
+               class="text-sm font-semibold text-gray-800 font-body truncate"></p>
+            <p class="text-xs text-neutral font-body mt-0.5">Ready to classify</p>
+          </div>
+          <button id="remove-file-btn"
+                  type="button"
+                  aria-label="Remove selected file"
+                  class="w-7 h-7 rounded-full bg-gray-100 flex items-center
+                         justify-center hover:bg-red-100 hover:text-red-500
+                         text-neutral transition-colors flex-shrink-0">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
+                 viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                    stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      {# Classify button #}
+      <button id="classify-btn"
+              type="button"
+              disabled
+              aria-disabled="true"
+              class="btn-primary w-full mt-4 justify-center opacity-50
+                     cursor-not-allowed disabled:opacity-50
+                     disabled:cursor-not-allowed">
+        <svg id="btn-icon-default"
+             class="w-4 h-4" fill="none" stroke="currentColor"
+             viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0
+                   0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>
+        </svg>
+        <svg id="btn-icon-spinner"
+             class="hidden w-4 h-4 animate-spin" fill="none"
+             viewBox="0 0 24 24" aria-hidden="true">
+          <circle class="opacity-25" cx="12" cy="12" r="10"
+                  stroke="currentColor" stroke-width="4"/>
+          <path class="opacity-75" fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+        </svg>
+        <span id="classify-btn-text">Classify Waste</span>
+      </button>
+
+      {# Error message #}
+      <div id="error-msg"
+           class="hidden mt-3 p-3 bg-red-50 border border-red-200 rounded-xl"
+           role="alert"
+           aria-live="assertive">
+        <p id="error-text" class="text-sm text-red-600 font-body"></p>
+      </div>
+    </div>
+  </section>
+
+
+  {# ================================================================
+     LOADING STATE
+     ================================================================ #}
+  <section id="loading-state"
+           class="hidden"
+           aria-live="polite"
+           aria-label="Classification in progress">
+    <div class="max-w-xl">
+      <div class="card text-center py-14">
+        <div class="w-16 h-16 rounded-full bg-primary/10 flex items-center
+                    justify-center mx-auto mb-5" aria-hidden="true">
+          <svg class="w-8 h-8 text-secondary animate-spin"
+               fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10"
+                    stroke="currentColor" stroke-width="4"/>
+            <path class="opacity-75" fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+          </svg>
+        </div>
+        <h2 class="font-body font-semibold text-gray-900 text-lg mb-1">
+          Analysing your image...
+        </h2>
+        <p class="text-sm text-neutral font-body" aria-live="polite">
+          The AI model is identifying your waste. This takes a few seconds.
+        </p>
+      </div>
+    </div>
+  </section>
+
+
+  {# ================================================================
+     RESULT STATE
+     ================================================================ #}
+  <section id="result-state"
+           class="hidden"
+           aria-live="polite"
+           aria-label="Classification result">
+
+    {# Result header — impact points removed #}
+    <div class="flex flex-col sm:flex-row sm:items-start
+                sm:justify-between gap-4 mb-6">
+      <div>
+        <p class="section-label mb-1">Scan Analysis Complete</p>
+        <h2 id="result-title"
+            class="font-body font-bold text-2xl md:text-3xl text-gray-900">
+          Prediction Result: —
+        </h2>
+        <div class="flex flex-wrap items-center gap-2 mt-2">
+          <span id="confidence-badge"
+                class="inline-flex items-center gap-1 bg-primary/15 text-secondary
+                       text-xs font-semibold font-body px-3 py-1 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-primary"
+                  aria-hidden="true"></span>
+            — match confidence
+          </span>
+        </div>
+      </div>
+      <button id="scan-another-btn"
+              type="button"
+              class="btn-primary flex-shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor"
+             viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0
+                   0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07
+                   7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+        </svg>
+        Scan Another Image
+      </button>
+    </div>
+
+    {# Image + Guide row #}
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 mb-8">
+
+      {# Scanned image #}
+      <div class="lg:col-span-3 relative rounded-2xl overflow-hidden
+                  bg-gray-200 min-h-[280px]">
+        <img id="result-image"
+             src=""
+             alt=""
+             class="w-full h-full object-cover absolute inset-0"
+             loading="lazy" />
+        <div class="absolute inset-0 bg-gradient-to-t from-gray-900/70
+                    via-transparent to-transparent"
+             aria-hidden="true"></div>
+        <div class="absolute bottom-0 left-0 right-0 p-5">
+          <p class="text-xs font-body text-white/60 uppercase tracking-widest mb-0.5">
+            Classification Result
+          </p>
+          <p id="result-image-label"
+             class="font-body font-bold text-white text-xl capitalize">—</p>
+        </div>
+      </div>
+
+      {# Recycling guide #}
+      <aside class="lg:col-span-2 card border-l-4 border-primary"
+             aria-label="Disposal recommendations">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-primary/15 flex items-center
+                       justify-center flex-shrink-0" aria-hidden="true">
+            <svg class="w-4 h-4 text-secondary" fill="none"
+                 stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0
+                       0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2
+                       m15.357 2H15"/>
+            </svg>
+          </span>
+          <div>
+            <h3 class="font-body font-bold text-gray-900 text-base">
+              Recycling Guide
+            </h3>
+            <p class="text-xs text-neutral font-body">Step-by-step disposal</p>
+          </div>
+        </div>
+
+        <div class="mb-4 px-3 py-2 bg-surface rounded-xl">
+          <p class="text-xs text-neutral font-body mb-0.5">
+            Recommended Action
+          </p>
+          <p id="action-text"
+             class="text-sm font-semibold text-secondary font-body">—</p>
+        </div>
+
+        <ol id="steps-list"
+            class="space-y-3"
+            aria-label="Disposal steps"></ol>
+
+        <p id="summary-text"
+           class="text-xs text-neutral font-body mt-4 pt-4
+                  border-t border-gray-100 leading-relaxed"></p>
+      </aside>
+    </div>
+
+    {# Similar recent scans — same class #}
+    <section id="nearby-centers-panel" class="hidden card border-l-4 border-secondary mb-8" aria-label="Find a recycling centre">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <p class="font-body font-semibold text-gray-900">Ready to recycle this item?</p>
+          <p class="text-sm text-neutral font-body mt-1">Find nearby centres that accept this waste category.</p>
+        </div>
+        <a id="nearby-centers-link" href="{{ url_for('main.recycling_centers') }}" class="btn-primary flex-shrink-0">Find recycling centres</a>
+      </div>
+    </section>
+
+    <section aria-label="Similar recent scans">
+      <h3 class="font-body font-semibold text-gray-900 text-lg mb-3">
+        Similar Recent Scans
+      </h3>
+      <ul id="recent-scans-grid"
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4
+                 list-none m-0 p-0"></ul>
+      <p id="recent-scans-empty"
+         class="hidden text-sm text-neutral font-body">
+        No previous scans of this type yet.
+        This will populate as you classify more items.
+      </p>
+    </section>
+
+  </section>
+
+</div>
+{% endblock %}
+
+
+{% block scripts %}
+{#
+  Pass Flask data to JavaScript as a window variable.
+  The actual logic lives in static/js/scan.js.
+  window.RECENT_SCANS is only used as the initial fallback;
+  after prediction the server returns similar_scans directly.
+#}
+<script>
+  window.RECENT_SCANS = {{ (recent_scans or []) | tojson | safe }};
+</script>
+<script src="{{ url_for('static', filename='js/scan.js') }}" defer></script>
+{% endblock %}
