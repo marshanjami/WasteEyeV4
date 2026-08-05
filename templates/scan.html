@@ -271,6 +271,16 @@
       </div>
     </section>
 
+    <section id="marketplace-panel" class="hidden card border-l-4 border-primary mb-8" aria-label="Sell this item">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <p class="font-body font-semibold text-gray-900">Want to sell or donate this item?</p>
+          <p class="text-sm text-neutral font-body mt-1">List it on our waste marketplace so others in your community can buy or collect it.</p>
+        </div>
+        <a id="marketplace-link" href="{{ url_for('main.create_listing') }}" class="btn-secondary flex-shrink-0">List on Marketplace</a>
+      </div>
+    </section>
+
     <section aria-label="Similar recent scans">
       <h3 class="font-body font-semibold text-gray-900 text-lg mb-3">
         Similar Recent Scans

@@ -1,3 +1,164 @@
 {% extends "base.html" %}
 {% block title %}{{ listing.title }} — WasteEye{% endblock %}
-{% block content %}<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10"><a href="{{ url_for('main.marketplace') }}" class="text-sm text-secondary font-semibold">← Back to marketplace</a><div class="grid md:grid-cols-2 gap-6 mt-5"><section class="card">{% if listing.image_path %}<img class="w-full max-h-96 object-cover rounded-xl" src="{{ url_for('static', filename=listing.image_path) }}" alt="{{ listing.title }}">{% else %}<div class="h-64 rounded-xl bg-primary/10 flex items-center justify-center text-secondary font-semibold">No image provided</div>{% endif %}</section><section class="card"><div class="flex justify-between gap-4"><span class="tag-recyclable">{{ listing.waste_category|upper }}</span><span class="text-sm font-bold text-secondary">{{ 'KES {:,.0f}'.format(listing.price) if listing.price is not none else 'Open to offers' }}</span></div><h1 class="text-2xl text-gray-900 mt-4">{{ listing.title }}</h1><p class="text-sm text-neutral mt-4 whitespace-pre-line">{{ listing.description }}</p><dl class="mt-5 text-sm space-y-2"><div><dt class="text-neutral">Quantity</dt><dd class="font-semibold">{{ listing.quantity }}</dd></div><div><dt class="text-neutral">Location</dt><dd class="font-semibold">{{ listing.location }}</dd></div><div><dt class="text-neutral">Seller</dt><dd class="font-semibold">{{ listing.seller.name }}</dd></div><div><dt class="text-neutral">Status</dt><dd class="font-semibold capitalize">{{ listing.status }}</dd></div></dl></section></div>{% if listing.seller_id != user.user_id and listing.status == 'available' %}<section class="card mt-6 max-w-2xl"><h2 class="text-lg text-gray-900">Interested?</h2><p class="text-sm text-neutral mt-1">Send the seller a message. They can see your name and reply using the contact details you agree together.</p><form class="space-y-4 mt-4" method="POST"><textarea class="w-full px-4 py-3 rounded-xl border border-gray-200" name="message" rows="4" required placeholder="Tell the seller why you are interested and how to contact you."></textarea><input class="w-full px-4 py-3 rounded-xl border border-gray-200" name="offer_amount" type="number" min="0" step="0.01" placeholder="Optional offer amount in KES"><button class="btn-primary" type="submit">Send interest</button></form></section>{% elif listing.seller_id == user.user_id %}<section class="card mt-6"><h2 class="text-lg text-gray-900">Interest requests ({{ listing.interests|length }})</h2>{% for interest in listing.interests|sort(attribute='created_at', reverse=true) %}<div class="border-t border-gray-100 pt-4 mt-4"><p class="font-semibold">{{ interest.buyer.name }}{% if interest.offer_amount is not none %} · KES {{ '{:,.0f}'.format(interest.offer_amount) }}{% endif %}</p><p class="text-sm text-neutral mt-1 whitespace-pre-line">{{ interest.message }}</p><p class="text-xs text-neutral mt-2">{{ interest.created_at.strftime('%d %b %Y') }}</p></div>{% else %}<p class="text-sm text-neutral mt-4">No interest requests yet.</p>{% endfor %}</section>{% endif %}</div>{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+  <a href="{{ url_for('main.marketplace') }}" class="text-sm text-secondary font-semibold hover:underline">← Back to marketplace</a>
+  
+  <div class="grid md:grid-cols-2 gap-6 mt-5">
+    {# Left column: Image #}
+    <section class="card shadow-card overflow-hidden p-0 flex items-center justify-center bg-gray-50 min-h-[300px]">
+      {% if listing.image_path %}
+        <img class="w-full h-full object-cover max-h-[400px]" src="{{ url_for('static', filename=listing.image_path) }}" alt="{{ listing.title }}">
+      {% else %}
+        <div class="text-center p-10">
+          <span class="text-5xl mb-3 block">📦</span>
+          <p class="text-sm text-neutral font-semibold">No image provided</p>
+        </div>
+      {% endif %}
+    </section>
+
+    {# Right column: Info #}
+    <section class="card shadow-card flex flex-col justify-between">
+      <div>
+        <div class="flex justify-between items-center gap-4">
+          <span class="tag-recyclable">{{ listing.waste_category|upper }}</span>
+          <span class="text-lg font-bold text-secondary">
+            {{ 'KES {:,.2f}'.format(listing.price) if listing.price is not none else 'Open to offers' }}
+          </span>
+        </div>
+        <h1 class="text-2xl font-bold text-gray-900 mt-4">{{ listing.title }}</h1>
+        <p class="text-sm text-neutral mt-4 whitespace-pre-line leading-relaxed">{{ listing.description }}</p>
+      </div>
+
+      <div class="border-t border-gray-100 pt-5 mt-5">
+        <dl class="grid grid-cols-2 gap-y-3 gap-x-4 text-sm">
+          <div>
+            <dt class="text-neutral">Quantity</dt>
+            <dd class="font-semibold text-gray-900 mt-0.5">{{ listing.quantity }}</dd>
+          </div>
+          <div>
+            <dt class="text-neutral">Location</dt>
+            <dd class="font-semibold text-gray-900 mt-0.5">{{ listing.location }}</dd>
+          </div>
+          <div>
+            <dt class="text-neutral">Seller</dt>
+            <dd class="font-semibold text-gray-900 mt-0.5">{{ listing.seller.name }}</dd>
+          </div>
+          <div>
+            <dt class="text-neutral">Status</dt>
+            <dd class="mt-0.5">
+              {% if listing.status == 'available' %}
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-green-50 text-green-700 border border-green-200">Available</span>
+              {% elif listing.status == 'sold' %}
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">Sold</span>
+              {% else %}
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-50 text-neutral border border-gray-200">Withdrawn</span>
+              {% endif %}
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  </div>
+
+  {# Seller interest list #}
+  {% if listing.seller_id == user.user_id %}
+    <section class="card shadow-card mt-6">
+      <h2 class="text-lg font-bold text-gray-900">Interest Requests ({{ listing.interests|length }})</h2>
+      {% for interest in listing.interests|sort(attribute='created_at', reverse=true) %}
+        <div class="border-t border-gray-100 pt-5 mt-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-gray-900">{{ interest.buyer.name }}</span>
+              {% if interest.offer_amount is not none %}
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-primary/10 text-secondary border border-primary/20">
+                  Offered: KES {{ '{:,.2f}'.format(interest.offer_amount) }}
+                </span>
+              {% endif %}
+              
+              {# Status Badge #}
+              {% if interest.status == 'accepted' %}
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">Accepted</span>
+              {% elif interest.status == 'declined' %}
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200">Declined</span>
+              {% else %}
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-yellow-50 text-yellow-700 border border-yellow-200">Pending</span>
+              {% endif %}
+            </div>
+            <p class="text-sm text-neutral mt-2 whitespace-pre-line leading-relaxed">{{ interest.message }}</p>
+            <p class="text-xs text-neutral mt-1">{{ interest.created_at.strftime('%d %b %Y · %I:%M %p') }}</p>
+          </div>
+
+          {# Actions #}
+          {% if interest.status == 'pending' and listing.status == 'available' %}
+            <div class="flex gap-2 self-start sm:self-center">
+              <form method="POST" action="{{ url_for('main.accept_interest', interest_id=interest.interest_id) }}">
+                <button class="btn-primary text-xs py-1.5 px-3" type="submit">Accept</button>
+              </form>
+              <form method="POST" action="{{ url_for('main.decline_interest', interest_id=interest.interest_id) }}">
+                <button class="btn-secondary text-xs py-1.5 px-3" type="submit">Decline</button>
+              </form>
+            </div>
+          {% endif %}
+        </div>
+      {% else %}
+        <p class="text-sm text-neutral mt-4">No interest requests yet.</p>
+      {% endfor %}
+    </section>
+
+  {# Buyer form / status #}
+  {% else %}
+    {% set my_interests = listing.interests|selectattr('buyer_id', 'equalto', user.user_id)|list %}
+    
+    {% if my_interests %}
+      <section class="card shadow-card mt-6">
+        <h2 class="text-lg font-bold text-gray-900 mb-3">Your Interest Requests</h2>
+        <div class="space-y-4">
+          {% for interest in my_interests|sort(attribute='created_at', reverse=true) %}
+            <div class="p-4 bg-gray-50 rounded-xl border border-gray-100">
+              <div class="flex justify-between items-center flex-wrap gap-2 mb-2">
+                <span class="text-xs text-neutral">{{ interest.created_at.strftime('%d %b %Y · %I:%M %p') }}</span>
+                <div>
+                  {% if interest.status == 'accepted' %}
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">Accepted</span>
+                  {% elif interest.status == 'declined' %}
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200">Declined</span>
+                  {% else %}
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-yellow-50 text-yellow-700 border border-yellow-200">Pending</span>
+                  {% endif %}
+                </div>
+              </div>
+              {% if interest.offer_amount is not none %}
+                <p class="text-sm font-semibold text-secondary mb-2">Offer: KES {{ '{:,.2f}'.format(interest.offer_amount) }}</p>
+              {% endif %}
+              <p class="text-sm text-gray-700 whitespace-pre-line">{{ interest.message }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    {% if listing.status == 'available' %}
+      <section class="card shadow-card mt-6 max-w-2xl">
+        <h2 class="text-lg font-bold text-gray-900">Send Interest Request</h2>
+        <p class="text-sm text-neutral mt-1">Send the seller a message. They can see your name and reply using the contact details you agree together.</p>
+        
+        <form class="space-y-4 mt-4" method="POST">
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2" for="message">Message</label>
+            <textarea class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-200" 
+                      id="message" name="message" rows="4" required placeholder="Tell the seller why you are interested and how to contact you."></textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2" for="offer_amount">Offer Amount (KES, Optional)</label>
+            <input class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-200" 
+                   id="offer_amount" name="offer_amount" type="number" min="0" step="0.01" placeholder="Optional offer amount in KES">
+          </div>
+          <button class="btn-primary" type="submit">Send interest</button>
+        </form>
+      </section>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

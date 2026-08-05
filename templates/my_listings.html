@@ -1,3 +1,61 @@
 {% extends "base.html" %}
 {% block title %}My Listings — WasteEye{% endblock %}
-{% block content %}<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10"><div class="flex justify-between items-end gap-4 mb-7"><div><p class="section-label mb-1">Marketplace</p><h1 class="text-2xl md:text-3xl text-gray-900">My listings</h1></div><a class="btn-primary" href="{{ url_for('main.create_listing') }}">List your waste</a></div>{% if listings %}<div class="space-y-4">{% for listing in listings %}<article class="card flex flex-col sm:flex-row gap-5 sm:items-center"><div class="flex-1"><div class="flex items-center gap-3"><h2 class="text-lg text-gray-900">{{ listing.title }}</h2><span class="text-xs px-2 py-1 rounded-full bg-gray-100 capitalize">{{ listing.status }}</span></div><p class="text-sm text-neutral mt-1">{{ listing.quantity }} · {{ listing.location }} · {{ listing.interests|length }} interest request(s)</p></div><div class="flex flex-wrap gap-2"><a class="btn-secondary" href="{{ url_for('main.listing_detail', listing_id=listing.listing_id) }}">View</a>{% if listing.status == 'available' %}<form method="POST" action="{{ url_for('main.update_listing_status', listing_id=listing.listing_id) }}"><input type="hidden" name="status" value="sold"><button class="btn-primary" type="submit">Mark sold</button></form><form method="POST" action="{{ url_for('main.update_listing_status', listing_id=listing.listing_id) }}"><input type="hidden" name="status" value="withdrawn"><button class="btn-secondary" type="submit">Withdraw</button></form>{% endif %}</div></article>{% endfor %}</div>{% else %}<div class="card text-center py-12"><p class="text-neutral">You have not listed any waste yet.</p></div>{% endif %}</div>{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+  <div class="flex justify-between items-end gap-4 mb-7">
+    <div>
+      <p class="section-label mb-1">Marketplace</p>
+      <h1 class="text-2xl md:text-3xl font-bold text-gray-900">My Listings</h1>
+    </div>
+    <a class="btn-primary" href="{{ url_for('main.create_listing') }}">List Your Waste</a>
+  </div>
+
+  {% if listings %}
+    <div class="space-y-4">
+      {% for listing in listings %}
+        <article class="card shadow-card flex flex-col sm:flex-row gap-5 sm:items-center justify-between hover:shadow-md transition-all duration-200">
+          <div class="flex-1">
+            <div class="flex items-center gap-3">
+              <h2 class="text-lg font-bold text-gray-900">{{ listing.title }}</h2>
+              {% if listing.status == 'available' %}
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">Available</span>
+              {% elif listing.status == 'sold' %}
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">Sold</span>
+              {% else %}
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-50 text-neutral border border-gray-200">Withdrawn</span>
+              {% endif %}
+            </div>
+            <p class="text-sm text-neutral mt-1">
+              {{ listing.quantity }} · {{ listing.location }} · 
+              <span class="font-semibold text-secondary">{{ listing.interests|length }} interest request(s)</span>
+            </p>
+          </div>
+          
+          <div class="flex flex-wrap gap-2">
+            <a class="btn-secondary text-xs py-1.5 px-3" href="{{ url_for('main.listing_detail', listing_id=listing.listing_id) }}">
+              Manage Request(s)
+            </a>
+            
+            {% if listing.status == 'available' %}
+              <form method="POST" action="{{ url_for('main.update_listing_status', listing_id=listing.listing_id) }}">
+                <input type="hidden" name="status" value="sold">
+                <button class="btn-primary text-xs py-1.5 px-3" type="submit">Mark Sold</button>
+              </form>
+              <form method="POST" action="{{ url_for('main.update_listing_status', listing_id=listing.listing_id) }}">
+                <input type="hidden" name="status" value="withdrawn">
+                <button class="btn-secondary text-xs py-1.5 px-3" type="submit">Withdraw</button>
+              </form>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card shadow-card text-center py-12">
+      <span class="text-4xl mb-3 block">📦</span>
+      <p class="text-neutral text-sm">You have not listed any waste yet.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

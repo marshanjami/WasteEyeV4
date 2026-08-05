@@ -221,6 +221,7 @@ def marketplace():
 @login_required
 def create_listing():
     user = get_current_user()
+    prefilled_category = request.args.get('category', '').strip().lower()
     if request.method == 'POST':
         title = request.form.get('title', '').strip()
         category = request.form.get('waste_category', '').strip().lower()
@@ -231,6 +232,7 @@ def create_listing():
         if not all((title, category, quantity, description, location)) or category not in WASTE_CATEGORIES:
             flash('Please complete all required listing details.', 'error')
             return render_template('listing_form.html', categories=WASTE_CATEGORIES,
+                                   prefilled_category=category,
                                    active_page='marketplace')
         try:
             price = float(price_text) if price_text else None
@@ -239,6 +241,7 @@ def create_listing():
         except ValueError:
             flash('Price must be a positive number or left blank for offers.', 'error')
             return render_template('listing_form.html', categories=WASTE_CATEGORIES,
+                                   prefilled_category=category,
                                    active_page='marketplace')
 
         image_path = None
@@ -247,6 +250,7 @@ def create_listing():
             if not allowed_file(image.filename, current_app.config['ALLOWED_EXTENSIONS']):
                 flash('Listing image must be JPG, PNG, or WEBP.', 'error')
                 return render_template('listing_form.html', categories=WASTE_CATEGORIES,
+                                       prefilled_category=category,
                                        active_page='marketplace')
             image_path = save_user_image(image, user.user_id, current_app.config['UPLOAD_FOLDER'])
 
@@ -258,6 +262,7 @@ def create_listing():
         flash('Your waste listing is now live.', 'success')
         return redirect(url_for('main.marketplace'))
     return render_template('listing_form.html', categories=WASTE_CATEGORIES,
+                           prefilled_category=prefilled_category,
                            active_page='marketplace')
 
 
@@ -316,6 +321,39 @@ def update_listing_status(listing_id):
     db.session.commit()
     flash(f'Listing marked as {status}.', 'success')
     return redirect(url_for('main.my_listings'))
+
+
+@main.route('/marketplace/interests/<int:interest_id>/accept', methods=['POST'])
+@login_required
+def accept_interest(interest_id):
+    user = get_current_user()
+    interest = db.session.get(ListingInterest, interest_id)
+    if interest is None:
+        return render_template('404.html'), 404
+    if interest.listing.seller_id != user.user_id:
+        flash('You are not authorised to accept this request.', 'error')
+        return redirect(url_for('main.marketplace'))
+    interest.status = 'accepted'
+    interest.listing.status = 'sold'
+    db.session.commit()
+    flash('Offer accepted. Listing marked as sold.', 'success')
+    return redirect(url_for('main.listing_detail', listing_id=interest.listing_id))
+
+
+@main.route('/marketplace/interests/<int:interest_id>/decline', methods=['POST'])
+@login_required
+def decline_interest(interest_id):
+    user = get_current_user()
+    interest = db.session.get(ListingInterest, interest_id)
+    if interest is None:
+        return render_template('404.html'), 404
+    if interest.listing.seller_id != user.user_id:
+        flash('You are not authorised to decline this request.', 'error')
+        return redirect(url_for('main.marketplace'))
+    interest.status = 'declined'
+    db.session.commit()
+    flash('Offer declined.', 'success')
+    return redirect(url_for('main.listing_detail', listing_id=interest.listing_id))
 
 
 # ── Route: Predict (POST) ─────────────────────────────────────────────────────

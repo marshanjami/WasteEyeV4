@@ -47,6 +47,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const recentScansEmpty = document.getElementById('recent-scans-empty');
   const nearbyCentersPanel = document.getElementById('nearby-centers-panel');
   const nearbyCentersLink = document.getElementById('nearby-centers-link');
+  const marketplacePanel = document.getElementById('marketplace-panel');
+  const marketplaceLink = document.getElementById('marketplace-link');
 
   let selectedFile = null;
 
@@ -176,6 +178,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (data.recycling_centers_url) {
       nearbyCentersLink.href = data.recycling_centers_url;
       nearbyCentersPanel.classList.remove('hidden');
+    }
+
+    if (marketplacePanel && marketplaceLink) {
+      marketplaceLink.href = `/marketplace/new?category=${encodeURIComponent(cls)}`;
+      marketplacePanel.classList.remove('hidden');
     }
 
     // Similar scans — use server-returned similar_scans (same class)

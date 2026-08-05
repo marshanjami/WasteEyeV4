@@ -9,6 +9,16 @@ def migrate_legacy_schema():
     """Preserve legacy records while replacing the old three-table design."""
     inspector = inspect(db.engine)
     tables = set(inspector.get_table_names())
+
+    # Add status column to listing_interests if it exists but is missing status
+    if 'listing_interests' in tables:
+        columns = [col['name'] for col in inspector.get_columns('listing_interests')]
+        if 'status' not in columns:
+            with db.engine.begin() as connection:
+                connection.exec_driver_sql(
+                    "ALTER TABLE listing_interests ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'pending'"
+                )
+
     if 'scan_history' not in tables:
         return
 

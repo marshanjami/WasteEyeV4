@@ -115,6 +115,7 @@ class ListingInterest(db.Model):
     buyer_id = db.Column(db.Integer, db.ForeignKey('users.user_id'), nullable=False)
     message = db.Column(db.Text, nullable=False)
     offer_amount = db.Column(db.Float, nullable=True)
+    status = db.Column(db.String(20), nullable=False, default='pending')
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
 
     listing = db.relationship('WasteListing', back_populates='interests')

@@ -1,4 +1,88 @@
 {% extends "base.html" %}
 {% block title %}List Waste — WasteEye{% endblock %}
-{% block content %}<div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10"><p class="section-label mb-1">Marketplace</p><h1 class="text-2xl md:text-3xl text-gray-900 mb-2">List available waste</h1><p class="text-sm text-neutral mb-6">Describe the material clearly so the right buyer can find it.</p>
-<form class="card space-y-5" method="POST" enctype="multipart/form-data"><div><label class="block text-sm font-semibold mb-2" for="title">Listing title</label><input class="w-full px-4 py-3 rounded-xl border border-gray-200" id="title" name="title" maxlength="120" required placeholder="e.g. Clean plastic bottles"></div><div class="grid sm:grid-cols-2 gap-5"><div><label class="block text-sm font-semibold mb-2" for="waste_category">Category</label><select class="w-full px-4 py-3 rounded-xl border border-gray-200" id="waste_category" name="waste_category" required><option value="">Select a category</option>{% for category in categories %}<option value="{{ category }}">{{ category|capitalize }}</option>{% endfor %}</select></div><div><label class="block text-sm font-semibold mb-2" for="quantity">Quantity</label><input class="w-full px-4 py-3 rounded-xl border border-gray-200" id="quantity" name="quantity" maxlength="80" required placeholder="e.g. 10 kg / 2 bags"></div></div><div class="grid sm:grid-cols-2 gap-5"><div><label class="block text-sm font-semibold mb-2" for="price">Price (KES)</label><input class="w-full px-4 py-3 rounded-xl border border-gray-200" id="price" name="price" type="number" min="0" step="0.01" placeholder="Leave blank for offers"></div><div><label class="block text-sm font-semibold mb-2" for="location">Location</label><input class="w-full px-4 py-3 rounded-xl border border-gray-200" id="location" name="location" maxlength="120" required placeholder="e.g. Nairobi, Kilimani"></div></div><div><label class="block text-sm font-semibold mb-2" for="description">Description</label><textarea class="w-full px-4 py-3 rounded-xl border border-gray-200" id="description" name="description" rows="5" required placeholder="Condition, collection details, and anything buyers should know."></textarea></div><div><label class="block text-sm font-semibold mb-2" for="image">Photo (optional)</label><input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp" class="text-sm"></div><div class="flex gap-3"><button class="btn-primary" type="submit">Publish listing</button><a class="btn-secondary" href="{{ url_for('main.marketplace') }}">Cancel</a></div></form></div>{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+  <p class="section-label mb-1">Marketplace</p>
+  <h1 class="text-2xl md:text-3xl text-gray-900 mb-2">List available waste</h1>
+  <p class="text-sm text-neutral mb-6">Describe the material clearly so the right buyer can find it.</p>
+
+  <form class="card space-y-5 shadow-card" method="POST" enctype="multipart/form-data">
+    <div>
+      <label class="block text-sm font-semibold text-gray-700 mb-2" for="title">Listing title</label>
+      <input class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-200" 
+             id="title" name="title" maxlength="120" required placeholder="e.g. Clean plastic bottles">
+    </div>
+
+    <div class="grid sm:grid-cols-2 gap-5">
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-2" for="waste_category">Category</label>
+        <select class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-200" 
+                id="waste_category" name="waste_category" required>
+          <option value="">Select a category</option>
+          {% for category in categories %}
+            <option value="{{ category }}" {% if category == prefilled_category %}selected{% endif %}>{{ category|capitalize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-2" for="quantity">Quantity</label>
+        <input class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-200" 
+               id="quantity" name="quantity" maxlength="80" required placeholder="e.g. 10 kg / 2 bags">
+      </div>
+    </div>
+
+    <div class="grid sm:grid-cols-2 gap-5">
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-2" for="price">Price (KES)</label>
+        <input class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-200" 
+               id="price" name="price" type="number" min="0" step="0.01" placeholder="Leave blank for offers">
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-2" for="location">Location</label>
+        <input class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-200" 
+               id="location" name="location" maxlength="120" required placeholder="e.g. Nairobi, Kilimani">
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-sm font-semibold text-gray-700 mb-2" for="description">Description</label>
+      <textarea class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-200" 
+                id="description" name="description" rows="5" required placeholder="Condition, collection details, and anything buyers should know."></textarea>
+    </div>
+
+    <div>
+      <label class="block text-sm font-semibold text-gray-700 mb-2" for="image">Photo (optional)</label>
+      <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-xl hover:border-primary transition-colors duration-200">
+        <div class="space-y-1 text-center">
+          <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M28 8H12a4 4 0 00-4 4v20a4 4 0 004 4h32a4 4 0 004-4V20m-8-12h8m-8 0a4 4 0 00-4 4v20a4 4 0 004 4M24 28a4 4 0 110-8 4 4 0 010 8z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div class="flex text-sm text-gray-600 justify-center">
+            <label for="image" class="relative cursor-pointer bg-white rounded-md font-semibold text-secondary hover:text-secondary-dark focus-within:outline-none">
+              <span class="underline">Select a file</span>
+              <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp" class="sr-only">
+            </label>
+          </div>
+          <p class="text-xs text-neutral">PNG, JPG, WEBP up to 5MB</p>
+          <p id="file-chosen-text" class="text-xs font-semibold text-secondary mt-1"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex gap-3 pt-2">
+      <button class="btn-primary" type="submit">Publish listing</button>
+      <a class="btn-secondary" href="{{ url_for('main.marketplace') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<script>
+  document.getElementById('image').addEventListener('change', function(e) {
+    const filename = e.target.files[0] ? e.target.files[0].name : '';
+    document.getElementById('file-chosen-text').textContent = filename ? 'Selected: ' + filename : '';
+  });
+</script>
+{% endblock %}
